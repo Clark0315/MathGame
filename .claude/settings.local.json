@@ -2,7 +2,12 @@
   "permissions": {
     "allow": [
       "Bash(git init:*)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$(cat <<''EOF''\nfeat: 初始提交 - AR數學動作遊戲完整專案\n\n- 新增手勢辨識數學遊戲核心功能\n- 實作三種難度模式（容易、一般、困難）\n- 新增完整的單元測試（覆蓋率 >70%）\n- 設定 GitHub Actions CI/CD 自動部署\n- 建立完整的專案文件\n\n功能特色：\n- 手勢觸摸按鈕互動\n- 答對/答錯音效回饋\n- 邊界警告提示\n- 答題統計追蹤\n- 響應式設計（支援手機、平板、電腦）\n\n技術架構：\n- 模組化程式碼設計\n- Jest 單元測試\n- ESLint 程式碼檢查\n- GitHub Actions 自動化部署\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
+      "Bash(git remote add:*)",
+      "Bash(git branch:*)",
+      "Bash(git push:*)",
+      "Bash(git commit -m \"$(cat <<''EOF''\nfeat: 整合 Firebase 使用者系統和雲端記錄功能\n\n新增功能：\n- 使用者名稱輸入介面\n- Firebase Realtime Database 整合\n- 雲端答題記錄儲存\n- 使用者統計資料追蹤\n- 結束遊戲按鈕和記錄保存\n\n技術變更：\n- 新增 src/firebase.js 模組\n- 實作 FirebaseManager 類別\n- 整合答題記錄到雲端\n- 自動更新使用者統計\n- 支援排行榜和歷史查詢\n\n資料結構：\n- users/{username}/answers - 答題記錄\n- users/{username}/stats - 使用者統計\n- gameRecords - 遊戲記錄\n\n文件更新：\n- 新增 FIREBASE.md 使用說明\n- 更新 README.md 功能說明\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
     ],
     "deny": [],
     "ask": []
