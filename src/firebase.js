@@ -4,7 +4,7 @@
 
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js';
 import { getAnalytics } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-analytics.js';
-import { getDatabase, ref, push, set, get, query, orderByChild, limitToLast } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js';
+import { getDatabase, ref, push, set, get, query, orderByChild, limitToLast, onValue, off, update, remove } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js';
 
 /**
  * Firebase 配置
@@ -313,6 +313,332 @@ export class FirebaseManager {
       }
     } catch (error) {
       console.error('讀取歷史記錄失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * ========== 多人對戰功能 ==========
+   */
+
+  /**
+   * 創建遊戲房間
+   * @param {string} hostUsername - 房主名稱
+   * @param {string} mode - 遊戲模式 ('battle' 或 'coop')
+   * @param {string} difficulty - 難度
+   * @returns {Promise<string>} - 房間 ID
+   */
+  async createRoom(hostUsername, mode, difficulty) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      const roomsRef = ref(this.database, 'rooms');
+      const newRoomRef = push(roomsRef);
+      const roomId = newRoomRef.key;
+
+      const roomData = {
+        roomId: roomId,
+        mode: mode, // 'battle' 或 'coop'
+        difficulty: difficulty,
+        status: 'waiting', // waiting, playing, finished
+        host: hostUsername,
+        players: {
+          [hostUsername]: {
+            username: hostUsername,
+            score: 0,
+            correctCount: 0,
+            wrongCount: 0,
+            ready: true,
+            connected: true
+          }
+        },
+        currentQuestion: null,
+        questionNumber: 0,
+        totalQuestions: 10,
+        currentTurn: mode === 'coop' ? hostUsername : null, // 協作模式才有輪次
+        createdAt: Date.now(),
+        startedAt: null
+      };
+
+      await set(newRoomRef, roomData);
+      console.log('房間已創建:', roomId);
+      return roomId;
+    } catch (error) {
+      console.error('創建房間失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 加入遊戲房間
+   * @param {string} roomId - 房間 ID
+   * @param {string} username - 使用者名稱
+   * @returns {Promise<Object>} - 房間資料
+   */
+  async joinRoom(roomId, username) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      const roomRef = ref(this.database, `rooms/${roomId}`);
+      const snapshot = await get(roomRef);
+
+      if (!snapshot.exists()) {
+        throw new Error('房間不存在');
+      }
+
+      const roomData = snapshot.val();
+
+      if (roomData.status !== 'waiting') {
+        throw new Error('遊戲已開始，無法加入');
+      }
+
+      const playerCount = Object.keys(roomData.players || {}).length;
+      if (playerCount >= 2) {
+        throw new Error('房間已滿');
+      }
+
+      // 加入房間
+      await update(ref(this.database, `rooms/${roomId}/players/${username}`), {
+        username: username,
+        score: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        ready: true,
+        connected: true
+      });
+
+      console.log('已加入房間:', roomId);
+      return roomData;
+    } catch (error) {
+      console.error('加入房間失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 監聽房間狀態
+   * @param {string} roomId - 房間 ID
+   * @param {Function} callback - 回調函數
+   * @returns {Function} - 取消監聽的函數
+   */
+  listenToRoom(roomId, callback) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    const roomRef = ref(this.database, `rooms/${roomId}`);
+    onValue(roomRef, (snapshot) => {
+      if (snapshot.exists()) {
+        callback(snapshot.val());
+      } else {
+        callback(null);
+      }
+    });
+
+    // 返回取消監聽的函數
+    return () => off(roomRef);
+  }
+
+  /**
+   * 開始遊戲（生成第一題）
+   * @param {string} roomId - 房間 ID
+   * @param {Object} questionData - 題目資料
+   * @returns {Promise<void>}
+   */
+  async startGame(roomId, questionData) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      await update(ref(this.database, `rooms/${roomId}`), {
+        status: 'playing',
+        startedAt: Date.now(),
+        currentQuestion: questionData,
+        questionNumber: 1
+      });
+      console.log('遊戲已開始');
+    } catch (error) {
+      console.error('開始遊戲失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 更新題目
+   * @param {string} roomId - 房間 ID
+   * @param {Object} questionData - 題目資料
+   * @param {number} questionNumber - 題號
+   * @returns {Promise<void>}
+   */
+  async updateQuestion(roomId, questionData, questionNumber) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      await update(ref(this.database, `rooms/${roomId}`), {
+        currentQuestion: questionData,
+        questionNumber: questionNumber
+      });
+    } catch (error) {
+      console.error('更新題目失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 提交答案（對戰模式）
+   * @param {string} roomId - 房間 ID
+   * @param {string} username - 使用者名稱
+   * @param {boolean} isCorrect - 是否答對
+   * @param {number} score - 得分
+   * @returns {Promise<void>}
+   */
+  async submitAnswer(roomId, username, isCorrect, score) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      const playerRef = ref(this.database, `rooms/${roomId}/players/${username}`);
+      const snapshot = await get(playerRef);
+
+      if (snapshot.exists()) {
+        const playerData = snapshot.val();
+        await update(playerRef, {
+          score: playerData.score + score,
+          correctCount: playerData.correctCount + (isCorrect ? 1 : 0),
+          wrongCount: playerData.wrongCount + (isCorrect ? 0 : 1)
+        });
+      }
+    } catch (error) {
+      console.error('提交答案失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 切換輪次（協作模式）
+   * @param {string} roomId - 房間 ID
+   * @param {string} nextPlayer - 下一位玩家
+   * @returns {Promise<void>}
+   */
+  async switchTurn(roomId, nextPlayer) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      await update(ref(this.database, `rooms/${roomId}`), {
+        currentTurn: nextPlayer
+      });
+    } catch (error) {
+      console.error('切換輪次失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 結束遊戲
+   * @param {string} roomId - 房間 ID
+   * @returns {Promise<void>}
+   */
+  async endGame(roomId) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      await update(ref(this.database, `rooms/${roomId}`), {
+        status: 'finished',
+        finishedAt: Date.now()
+      });
+      console.log('遊戲已結束');
+    } catch (error) {
+      console.error('結束遊戲失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 離開房間
+   * @param {string} roomId - 房間 ID
+   * @param {string} username - 使用者名稱
+   * @returns {Promise<void>}
+   */
+  async leaveRoom(roomId, username) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      await update(ref(this.database, `rooms/${roomId}/players/${username}`), {
+        connected: false
+      });
+      console.log('已離開房間');
+    } catch (error) {
+      console.error('離開房間失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 刪除房間
+   * @param {string} roomId - 房間 ID
+   * @returns {Promise<void>}
+   */
+  async deleteRoom(roomId) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      await remove(ref(this.database, `rooms/${roomId}`));
+      console.log('房間已刪除');
+    } catch (error) {
+      console.error('刪除房間失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 獲取可用房間列表
+   * @returns {Promise<Array>} - 房間列表
+   */
+  async getAvailableRooms() {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      const roomsRef = ref(this.database, 'rooms');
+      const snapshot = await get(roomsRef);
+
+      if (snapshot.exists()) {
+        const rooms = [];
+        snapshot.forEach((roomSnapshot) => {
+          const room = roomSnapshot.val();
+          if (room.status === 'waiting' && Object.keys(room.players || {}).length < 2) {
+            rooms.push({
+              roomId: room.roomId,
+              host: room.host,
+              mode: room.mode,
+              difficulty: room.difficulty,
+              playerCount: Object.keys(room.players || {}).length
+            });
+          }
+        });
+        return rooms;
+      } else {
+        return [];
+      }
+    } catch (error) {
+      console.error('獲取房間列表失敗:', error);
       throw error;
     }
   }
