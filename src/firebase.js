@@ -189,7 +189,7 @@ export class FirebaseManager {
   }
 
   /**
-   * 獲取排行榜
+   * 獲取排行榜（按答對題數）
    * @param {number} limit - 顯示數量
    * @returns {Promise<Array>} - 排行榜資料
    */
@@ -199,30 +199,80 @@ export class FirebaseManager {
     }
 
     try {
-      const recordsRef = ref(this.database, 'gameRecords');
-      const leaderboardQuery = query(
-        recordsRef,
-        orderByChild('score'),
-        limitToLast(limit)
-      );
-
-      const snapshot = await get(leaderboardQuery);
+      const usersRef = ref(this.database, 'users');
+      const snapshot = await get(usersRef);
 
       if (snapshot.exists()) {
-        const records = [];
-        snapshot.forEach((childSnapshot) => {
-          records.push({
-            id: childSnapshot.key,
-            ...childSnapshot.val()
-          });
+        const leaderboard = [];
+        snapshot.forEach((userSnapshot) => {
+          const username = userSnapshot.key;
+          const stats = userSnapshot.val().stats;
+
+          if (stats && stats.totalCorrect > 0) {
+            leaderboard.push({
+              username: username,
+              totalCorrect: stats.totalCorrect || 0,
+              totalQuestions: stats.totalQuestions || 0,
+              totalScore: stats.totalScore || 0,
+              accuracy: stats.totalQuestions > 0
+                ? Math.round((stats.totalCorrect / stats.totalQuestions) * 100)
+                : 0,
+              lastPlayed: stats.lastPlayedString || ''
+            });
+          }
         });
-        // 按分數降序排列
-        return records.sort((a, b) => b.score - a.score);
+
+        // 按答對題數降序排列
+        leaderboard.sort((a, b) => b.totalCorrect - a.totalCorrect);
+
+        // 限制數量
+        return leaderboard.slice(0, limit);
       } else {
         return [];
       }
     } catch (error) {
       console.error('讀取排行榜失敗:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 獲取使用者的遊戲記錄
+   * @param {string} username - 使用者名稱
+   * @param {number} limit - 顯示數量
+   * @returns {Promise<Array>} - 遊戲記錄
+   */
+  async getUserGameRecords(username, limit = 10) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      const recordsRef = ref(this.database, 'gameRecords');
+      const snapshot = await get(recordsRef);
+
+      if (snapshot.exists()) {
+        const records = [];
+        snapshot.forEach((recordSnapshot) => {
+          const record = recordSnapshot.val();
+          if (record.username === username) {
+            records.push({
+              id: recordSnapshot.key,
+              ...record
+            });
+          }
+        });
+
+        // 按時間降序排列
+        records.sort((a, b) => b.timestamp - a.timestamp);
+
+        // 限制數量
+        return records.slice(0, limit);
+      } else {
+        return [];
+      }
+    } catch (error) {
+      console.error('讀取遊戲記錄失敗:', error);
       throw error;
     }
   }

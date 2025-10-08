@@ -482,9 +482,167 @@
             box-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
         }
 
+        #query-buttons {
+            display: flex;
+            gap: clamp(10px, 2vw, 15px);
+            margin-bottom: clamp(15px, 3vh, 25px);
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .query-btn {
+            padding: clamp(8px, 1.5vh, 12px) clamp(15px, 2.5vw, 25px);
+            font-size: clamp(14px, 2vw, 18px);
+            background: rgba(255, 255, 255, 0.3);
+            color: white;
+            border: 2px solid white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .query-btn:hover {
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(1.05);
+        }
+
+        #leaderboard-modal, #records-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 3000;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            position: relative;
+            max-width: 90%;
+            width: clamp(300px, 80vw, 600px);
+            margin: clamp(20px, 5vh, 50px) auto;
+            background: white;
+            padding: clamp(20px, 3vw, 30px);
+            border-radius: clamp(15px, 2vw, 25px);
+        }
+
+        .modal-content h2 {
+            margin-bottom: clamp(15px, 2vh, 25px);
+            color: #667eea;
+            font-size: clamp(20px, 3vw, 28px);
+            text-align: center;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: clamp(10px, 1vh, 15px);
+            right: clamp(10px, 1vw, 15px);
+            padding: clamp(8px, 1vh, 12px) clamp(12px, 1.5vw, 18px);
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: clamp(6px, 0.8vw, 10px);
+            cursor: pointer;
+            font-weight: bold;
+            font-size: clamp(14px, 1.8vw, 16px);
+        }
+
+        .leaderboard-item {
+            padding: clamp(12px, 1.8vh, 18px);
+            margin: clamp(8px, 1.2vh, 12px) 0;
+            background: #f5f5f5;
+            border-radius: clamp(10px, 1.2vw, 15px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: clamp(4px, 0.5vw, 6px) solid #667eea;
+            font-size: clamp(14px, 2vw, 16px);
+        }
+
+        .leaderboard-item.rank-1 {
+            border-left-color: #ffd700;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.1) 0%, rgba(255, 215, 0, 0.05) 100%);
+        }
+
+        .leaderboard-item.rank-2 {
+            border-left-color: #c0c0c0;
+            background: linear-gradient(135deg, rgba(192, 192, 192, 0.1) 0%, rgba(192, 192, 192, 0.05) 100%);
+        }
+
+        .leaderboard-item.rank-3 {
+            border-left-color: #cd7f32;
+            background: linear-gradient(135deg, rgba(205, 127, 50, 0.1) 0%, rgba(205, 127, 50, 0.05) 100%);
+        }
+
+        .rank-badge {
+            font-size: clamp(18px, 2.5vw, 24px);
+            font-weight: bold;
+            min-width: clamp(30px, 5vw, 40px);
+            text-align: center;
+        }
+
+        .player-info {
+            flex: 1;
+            margin: 0 clamp(10px, 1.5vw, 15px);
+        }
+
+        .player-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .player-stats {
+            font-size: clamp(12px, 1.8vw, 14px);
+            color: #666;
+        }
+
+        .record-item {
+            padding: clamp(12px, 1.8vh, 18px);
+            margin: clamp(8px, 1.2vh, 12px) 0;
+            background: #f5f5f5;
+            border-radius: clamp(10px, 1.2vw, 15px);
+            border-left: clamp(4px, 0.5vw, 6px) solid #667eea;
+            font-size: clamp(13px, 1.8vw, 15px);
+        }
+
+        .record-header {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        .record-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 5px;
+            color: #666;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #999;
+            padding: clamp(20px, 3vh, 30px);
+            font-size: clamp(14px, 2vw, 16px);
+        }
+
+        .loading-spinner {
+            text-align: center;
+            color: #667eea;
+            padding: clamp(20px, 3vh, 30px);
+            font-size: clamp(14px, 2vw, 16px);
+        }
+
         @media (max-width: 768px) {
             .gesture-hint {
                 font-size: clamp(30px, 5vw, 45px);
+            }
+
+            .record-stats {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -504,8 +662,30 @@
             <button class="difficulty-btn selected" data-difficulty="normal">一般 (0-19)</button>
             <button class="difficulty-btn" data-difficulty="hard">困難 (10-99)</button>
         </div>
+        <div id="query-buttons">
+            <button class="query-btn" id="view-records-btn">📜 查詢紀錄</button>
+            <button class="query-btn" id="view-leaderboard-btn">🏆 排行榜</button>
+        </div>
         <button id="start-btn">開始遊戲</button>
         <div id="loading">載入中...</div>
+    </div>
+
+    <!-- 排行榜 Modal -->
+    <div id="leaderboard-modal">
+        <div class="modal-content">
+            <button class="close-modal" id="close-leaderboard">✕</button>
+            <h2>🏆 答對題數排行榜</h2>
+            <div id="leaderboard-list"></div>
+        </div>
+    </div>
+
+    <!-- 查詢紀錄 Modal -->
+    <div id="records-modal">
+        <div class="modal-content">
+            <button class="close-modal" id="close-records">✕</button>
+            <h2>📜 遊玩紀錄</h2>
+            <div id="records-list"></div>
+        </div>
     </div>
 
     <div id="video-container" style="display: none;">
@@ -1161,6 +1341,103 @@
         historyModal.addEventListener('click', (e) => {
             if (e.target === historyModal) {
                 historyModal.style.display = 'none';
+            }
+        });
+
+        // 排行榜按鈕事件
+        const leaderboardModal = document.getElementById('leaderboard-modal');
+        const leaderboardList = document.getElementById('leaderboard-list');
+
+        document.getElementById('view-leaderboard-btn').addEventListener('click', async () => {
+            try {
+                leaderboardList.innerHTML = '<p style="text-align: center; padding: 20px;">載入中...</p>';
+                leaderboardModal.style.display = 'flex';
+
+                const leaderboard = await firebaseManager.getLeaderboard(10);
+
+                if (leaderboard.length === 0) {
+                    leaderboardList.innerHTML = '<p style="text-align: center; color: #999; padding: 20px;">目前還沒有排行榜資料</p>';
+                } else {
+                    leaderboardList.innerHTML = leaderboard.map((player, index) => `
+                        <div class="leaderboard-item rank-${index < 3 ? index + 1 : ''}">
+                            <span class="rank">#${index + 1}</span>
+                            <span class="username">${player.username}</span>
+                            <span class="stats">
+                                <strong>${player.totalCorrect}</strong> 題正確
+                                <small>(正確率 ${player.accuracy}%)</small>
+                            </span>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('載入排行榜失敗:', error);
+                leaderboardList.innerHTML = '<p style="text-align: center; color: #f44336; padding: 20px;">載入失敗，請稍後再試</p>';
+            }
+        });
+
+        document.getElementById('close-leaderboard').addEventListener('click', () => {
+            leaderboardModal.style.display = 'none';
+        });
+
+        leaderboardModal.addEventListener('click', (e) => {
+            if (e.target === leaderboardModal) {
+                leaderboardModal.style.display = 'none';
+            }
+        });
+
+        // 查詢紀錄按鈕事件
+        const recordsModal = document.getElementById('records-modal');
+        const recordsList = document.getElementById('records-list');
+
+        document.getElementById('view-records-btn').addEventListener('click', async () => {
+            const usernameInput = document.getElementById('username-input');
+            const queryUsername = usernameInput.value.trim();
+
+            if (!queryUsername) {
+                alert('請先輸入使用者名稱');
+                return;
+            }
+
+            try {
+                recordsList.innerHTML = '<p style="text-align: center; padding: 20px;">載入中...</p>';
+                recordsModal.style.display = 'flex';
+
+                const records = await firebaseManager.getUserGameRecords(queryUsername, 10);
+
+                if (records.length === 0) {
+                    recordsList.innerHTML = `<p style="text-align: center; color: #999; padding: 20px;">找不到使用者「${queryUsername}」的遊玩紀錄</p>`;
+                } else {
+                    recordsList.innerHTML = records.map((record, index) => `
+                        <div class="record-item">
+                            <div class="record-header">
+                                <span class="record-number">#${index + 1}</span>
+                                <span class="record-date">${record.dateString}</span>
+                            </div>
+                            <div class="record-stats">
+                                <span class="difficulty-badge difficulty-${record.difficulty}">${
+                                    record.difficulty === 'easy' ? '容易' :
+                                    record.difficulty === 'normal' ? '一般' : '困難'
+                                }</span>
+                                <span>得分: <strong>${record.score}</strong></span>
+                                <span>✓ ${record.correctCount} | ✗ ${record.wrongCount}</span>
+                                <span>正確率: ${record.accuracy}%</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('載入紀錄失敗:', error);
+                recordsList.innerHTML = '<p style="text-align: center; color: #f44336; padding: 20px;">載入失敗，請稍後再試</p>';
+            }
+        });
+
+        document.getElementById('close-records').addEventListener('click', () => {
+            recordsModal.style.display = 'none';
+        });
+
+        recordsModal.addEventListener('click', (e) => {
+            if (e.target === recordsModal) {
+                recordsModal.style.display = 'none';
             }
         });
 
