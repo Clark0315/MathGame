@@ -1573,6 +1573,18 @@
 
             if (confirmed) {
                 try {
+                    // 檢查認證狀態
+                    if (!firebaseManager.isAuthenticated()) {
+                        console.warn('使用者尚未認證，嘗試重新登入...');
+                        await firebaseManager.signInAnonymously();
+                        // 等待一下確保認證完成
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                    }
+
+                    console.log('開始儲存遊戲記錄...');
+                    console.log('認證狀態:', firebaseManager.isAuthenticated());
+                    console.log('使用者 UID:', firebaseManager.getCurrentUserUid());
+
                     // 儲存整體遊戲記錄
                     await firebaseManager.saveGameRecord(username, {
                         difficulty,
@@ -1595,7 +1607,20 @@
                     location.reload(); // 重新載入頁面
                 } catch (error) {
                     console.error('儲存遊戲記錄失敗:', error);
-                    alert('儲存記錄時發生錯誤，但您的成績已記錄在本地。');
+                    console.error('錯誤詳情:', error.message);
+                    console.error('錯誤代碼:', error.code);
+
+                    let errorMessage = '儲存記錄時發生錯誤，但您的成績已記錄在本地。\n\n';
+
+                    if (error.message.includes('未認證')) {
+                        errorMessage += '原因：使用者未登入\n請重新整理頁面後再試。';
+                    } else if (error.code === 'PERMISSION_DENIED' || error.message.includes('Permission denied')) {
+                        errorMessage += '原因：Firebase 權限不足\n請確認已部署新的 Security Rules。';
+                    } else {
+                        errorMessage += '原因：' + error.message;
+                    }
+
+                    alert(errorMessage);
                     location.reload();
                 }
             }
