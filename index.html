@@ -1101,12 +1101,22 @@
         async function initializeGame() {
             console.log('開始初始化單人遊戲...');
 
-            // 單人模式暫時也停用攝影機（避免 MediaPipe 錯誤）
-            // 直接使用點擊模式
-            cameraAvailable = false;
-            console.log('使用點擊模式');
+            // 嘗試啟動攝影機
+            const cameraSuccess = await startCamera();
 
-            // 啟動遊戲
+            if (cameraSuccess) {
+                // 攝影機成功，嘗試啟動手部追蹤
+                try {
+                    await initializeHandTracking();
+                    cameraAvailable = true;
+                    console.log('手部追蹤模式啟動');
+                } catch (error) {
+                    console.warn('手部追蹤初始化失敗，使用點擊模式', error);
+                    showCameraWarning('手部追蹤載入失敗，使用點擊模式');
+                }
+            }
+
+            // 無論如何都啟動遊戲
             startScreen.style.display = 'none';
             videoContainer.style.display = 'block';
             generateQuestion();
@@ -1419,6 +1429,10 @@
         function displayQuestion() {
             if (!currentQuestion) return;
 
+            // 重置答題狀態（多人模式需要）
+            answered = false;
+            wrongAttempts = 0;
+
             // 更新題目文字
             questionBox.textContent = currentQuestion.question;
 
@@ -1438,6 +1452,9 @@
 
                 answerOptionsContainer.appendChild(div);
             });
+
+            // 清除之前的反饋訊息
+            feedback.classList.remove('show');
         }
 
         async function checkAnswer(selectedAnswer) {
@@ -1994,10 +2011,28 @@
         async function initializeMultiplayerGame(roomData) {
             console.log('開始多人遊戲...', roomData);
 
-            // 多人模式暫不使用攝影機（避免 MediaPipe 初始化衝突）
-            // 直接使用點擊模式
-            cameraAvailable = false;
-            console.log('多人模式使用點擊模式');
+            // 嘗試啟動攝影機（每個玩家獨立）
+            const cameraSuccess = await startCamera();
+
+            if (cameraSuccess) {
+                try {
+                    // 只有在沒有初始化過 hands 時才初始化
+                    if (!hands) {
+                        await initializeHandTracking();
+                        cameraAvailable = true;
+                        console.log('多人模式：手部追蹤已啟動');
+                    } else {
+                        cameraAvailable = true;
+                        console.log('多人模式：手部追蹤已存在，直接使用');
+                    }
+                } catch (error) {
+                    console.warn('手部追蹤初始化失敗，使用點擊模式', error);
+                    cameraAvailable = false;
+                }
+            } else {
+                cameraAvailable = false;
+                console.log('多人模式：使用點擊模式');
+            }
 
             // 顯示遊戲畫面
             startScreen.style.display = 'none';
@@ -2046,10 +2081,15 @@
             }
 
             // 更新題目
-            if (roomData.currentQuestion &&
-                (!currentQuestion.question || currentQuestion.question !== roomData.currentQuestion.question)) {
-                currentQuestion = roomData.currentQuestion;
-                displayQuestion();
+            if (roomData.currentQuestion) {
+                const newQuestionText = roomData.currentQuestion.question;
+                const currentQuestionText = currentQuestion ? currentQuestion.question : null;
+
+                if (newQuestionText !== currentQuestionText) {
+                    console.log('收到新題目:', newQuestionText);
+                    currentQuestion = roomData.currentQuestion;
+                    displayQuestion();
+                }
             }
 
             // 檢查遊戲是否結束
