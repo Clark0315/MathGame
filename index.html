@@ -1505,19 +1505,7 @@
                         }
                     }
 
-                    // 房主負責生成下一題
-                    if (multiplayerManager.isHost) {
-                        const nextQuestionNum = currentRoomData.questionNumber + 1;
-                        if (nextQuestionNum <= currentRoomData.totalQuestions) {
-                            setTimeout(async () => {
-                                const newQuestion = generateQuestion();
-                                await multiplayerManager.updateQuestion(newQuestion, nextQuestionNum);
-                            }, 1500);
-                        } else {
-                            // 遊戲結束
-                            await multiplayerManager.endGame();
-                        }
-                    }
+                    // 房主會在 handleRoomUpdate 中監聽 lastAnswerTime 並生成下一題
                 }
 
                 setTimeout(() => {
@@ -1644,6 +1632,30 @@
             const confirmed = confirm(`確定要結束遊戲嗎？\n\n您的成績：\n得分：${score}\n答對：${correctCount}\n答錯：${wrongCount}\n總題數：${totalQuestions}`);
 
             if (confirmed) {
+                // 多人模式：通知其他人並結束遊戲
+                if (gameMode !== 'single' && currentRoomData) {
+                    try {
+                        console.log('多人模式：通知結束遊戲...');
+                        await multiplayerManager.endGame();
+
+                        // 停止監聽
+                        multiplayerManager.stopListening();
+
+                        // 離開房間
+                        await multiplayerManager.leaveRoom();
+
+                        alert('遊戲已結束！');
+                        location.reload();
+                        return;
+                    } catch (error) {
+                        console.error('結束多人遊戲失敗:', error);
+                        alert('結束遊戲時發生錯誤');
+                        location.reload();
+                        return;
+                    }
+                }
+
+                // 單人模式：儲存記錄
                 try {
                     // 檢查認證狀態
                     if (!firebaseManager.isAuthenticated()) {
@@ -2078,6 +2090,30 @@
                     opt.style.pointerEvents = isMyTurn ? 'auto' : 'none';
                     opt.style.opacity = isMyTurn ? '1' : '0.5';
                 });
+            }
+
+            // 房主監聽答題事件，生成下一題
+            if (multiplayerManager.isHost && roomData.lastAnswerTime) {
+                const lastAnswerTime = roomData.lastAnswerTime;
+                const lastProcessedTime = window.lastProcessedAnswerTime || 0;
+
+                if (lastAnswerTime > lastProcessedTime) {
+                    console.log(`${roomData.lastAnsweredBy} 答對了，生成下一題...`);
+                    window.lastProcessedAnswerTime = lastAnswerTime;
+
+                    const nextQuestionNum = roomData.questionNumber + 1;
+                    if (nextQuestionNum <= roomData.totalQuestions) {
+                        setTimeout(async () => {
+                            const newQuestion = generateQuestion();
+                            await multiplayerManager.updateQuestion(newQuestion, nextQuestionNum);
+                        }, 1500);
+                    } else {
+                        // 遊戲結束
+                        setTimeout(async () => {
+                            await multiplayerManager.endGame();
+                        }, 1500);
+                    }
+                }
             }
 
             // 更新題目

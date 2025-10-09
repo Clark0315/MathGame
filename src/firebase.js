@@ -618,6 +618,15 @@ export class FirebaseManager {
           correctCount: playerData.correctCount + (isCorrect ? 1 : 0),
           wrongCount: playerData.wrongCount + (isCorrect ? 0 : 1)
         });
+
+        // 如果答對，通知房主生成下一題
+        if (isCorrect) {
+          const roomRef = ref(this.database, `rooms/${roomId}`);
+          await update(roomRef, {
+            lastAnsweredBy: username,
+            lastAnswerTime: Date.now()
+          });
+        }
       }
     } catch (error) {
       console.error('提交答案失敗:', error);
