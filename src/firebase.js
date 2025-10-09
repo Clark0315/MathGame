@@ -166,6 +166,19 @@ export class FirebaseManager {
     }
 
     try {
+      // 先確保 users 節點有必要欄位（authUid 和 username）
+      const userRef = ref(this.database, `users/${username}`);
+      const userSnapshot = await get(userRef);
+
+      if (!userSnapshot.exists() || !userSnapshot.val().authUid) {
+        // 如果 users 節點不存在或缺少 authUid，一次性寫入必要欄位
+        await update(userRef, {
+          authUid: this.getCurrentUserUid(),
+          username: username
+        });
+      }
+
+      // 然後儲存答題記錄
       const answersRef = ref(this.database, `users/${username}/answers`);
       const newAnswerRef = push(answersRef);
 
@@ -181,15 +194,6 @@ export class FirebaseManager {
       };
 
       await set(newAnswerRef, record);
-
-      // 確保 authUid 存在於 users 節點
-      const userAuthRef = ref(this.database, `users/${username}/authUid`);
-      await set(userAuthRef, this.getCurrentUserUid());
-
-      // 確保 username 存在於 users 節點
-      const usernameRef = ref(this.database, `users/${username}/username`);
-      await set(usernameRef, username);
-
       return newAnswerRef.key;
     } catch (error) {
       console.error('儲存答題記錄失敗:', error);
@@ -213,11 +217,22 @@ export class FirebaseManager {
     }
 
     try {
-      const statsRef = ref(this.database, `users/${username}/stats`);
+      // 先確保 users 節點存在
+      const userRef = ref(this.database, `users/${username}`);
+      const userSnapshot = await get(userRef);
+
+      if (!userSnapshot.exists() || !userSnapshot.val().authUid) {
+        // 如果 users 節點不存在或缺少 authUid，一次性寫入必要欄位
+        await update(userRef, {
+          authUid: this.getCurrentUserUid(),
+          username: username
+        });
+      }
 
       // 讀取現有統計
-      const snapshot = await get(statsRef);
-      const currentStats = snapshot.exists() ? snapshot.val() : {
+      const statsRef = ref(this.database, `users/${username}/stats`);
+      const statsSnapshot = await get(statsRef);
+      const currentStats = statsSnapshot.exists() ? statsSnapshot.val() : {
         totalGames: 0,
         totalScore: 0,
         totalCorrect: 0,
@@ -240,14 +255,6 @@ export class FirebaseManager {
       };
 
       await set(statsRef, updatedStats);
-
-      // 確保 authUid 和 username 存在
-      const userAuthRef = ref(this.database, `users/${username}/authUid`);
-      await set(userAuthRef, this.getCurrentUserUid());
-
-      const usernameRef = ref(this.database, `users/${username}/username`);
-      await set(usernameRef, username);
-
       console.log('使用者統計已更新:', username);
     } catch (error) {
       console.error('更新統計失敗:', error);
