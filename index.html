@@ -1997,20 +1997,10 @@
         async function initializeMultiplayerGame(roomData) {
             console.log('開始多人遊戲...', roomData);
 
-            // 嘗試啟動攝影機
-            const cameraSuccess = await startCamera();
-
-            if (cameraSuccess) {
-                try {
-                    await initializeHandTracking();
-                    cameraAvailable = true;
-                } catch (error) {
-                    console.warn('手部追蹤初始化失敗，使用點擊模式', error);
-                    showCameraWarning('手部追蹤載入失敗，使用點擊模式');
-                }
-            } else {
-                showCameraWarning('攝影機未啟用，使用點擊模式');
-            }
+            // 多人模式暫不使用攝影機（避免 MediaPipe 初始化衝突）
+            // 直接使用點擊模式
+            cameraAvailable = false;
+            console.log('多人模式使用點擊模式');
 
             // 顯示遊戲畫面
             startScreen.style.display = 'none';
