@@ -1408,6 +1408,9 @@
                     instruction.style.display = 'none';
                 }, 500);
             }, 8000);
+
+            // 返回題目資料（多人模式需要）
+            return currentQuestion;
         }
 
         async function checkAnswer(selectedAnswer) {
