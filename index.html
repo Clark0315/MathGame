@@ -963,8 +963,19 @@
         const SELECTION_TIME = 1000;
         const MAX_ATTEMPTS = 3;
 
-        // 初始化 Firebase
+        // 初始化 Firebase 並自動匿名登入
         firebaseManager.initialize();
+
+        // 自動匿名登入
+        (async () => {
+            try {
+                await firebaseManager.signInAnonymously();
+                console.log('✅ 已自動匿名登入');
+            } catch (error) {
+                console.error('❌ 匿名登入失敗:', error);
+                alert('無法連接到伺服器，部分功能可能無法使用。');
+            }
+        })();
 
         // 音效系統
         const audioContext = new (window.AudioContext || window.webkitAudioContext)();

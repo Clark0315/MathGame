@@ -5,6 +5,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js';
 import { getAnalytics } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-analytics.js';
 import { getDatabase, ref, push, set, get, query, orderByChild, limitToLast, onValue, off, update, remove } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-database.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.3.0/firebase-auth.js';
 
 /**
  * Firebase 配置
@@ -28,7 +29,10 @@ export class FirebaseManager {
     this.app = null;
     this.analytics = null;
     this.database = null;
+    this.auth = null;
+    this.currentUser = null;
     this.initialized = false;
+    this.authenticated = false;
   }
 
   /**
@@ -39,12 +43,67 @@ export class FirebaseManager {
       this.app = initializeApp(firebaseConfig);
       this.analytics = getAnalytics(this.app);
       this.database = getDatabase(this.app);
+      this.auth = getAuth(this.app);
       this.initialized = true;
       console.log('Firebase 初始化成功');
     } catch (error) {
       console.error('Firebase 初始化失敗:', error);
       this.initialized = false;
     }
+  }
+
+  /**
+   * 匿名登入
+   * @returns {Promise<Object>} - 使用者資訊
+   */
+  async signInAnonymously() {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    try {
+      const userCredential = await signInAnonymously(this.auth);
+      this.currentUser = userCredential.user;
+      this.authenticated = true;
+      console.log('匿名登入成功:', this.currentUser.uid);
+      return this.currentUser;
+    } catch (error) {
+      console.error('匿名登入失敗:', error);
+      this.authenticated = false;
+      throw error;
+    }
+  }
+
+  /**
+   * 監聽認證狀態變化
+   * @param {Function} callback - 回調函數
+   */
+  onAuthStateChanged(callback) {
+    if (!this.initialized) {
+      throw new Error('Firebase 未初始化');
+    }
+
+    return onAuthStateChanged(this.auth, (user) => {
+      this.currentUser = user;
+      this.authenticated = !!user;
+      callback(user);
+    });
+  }
+
+  /**
+   * 檢查是否已認證
+   * @returns {boolean}
+   */
+  isAuthenticated() {
+    return this.authenticated && this.currentUser !== null;
+  }
+
+  /**
+   * 獲取當前使用者 UID
+   * @returns {string|null}
+   */
+  getCurrentUserUid() {
+    return this.currentUser ? this.currentUser.uid : null;
   }
 
   /**

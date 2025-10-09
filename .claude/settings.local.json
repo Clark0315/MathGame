@@ -1,14 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git init:*)",
-      "Bash(git add:*)",
-      "Bash(git commit -m \"$(cat <<''EOF''\nfeat: 初始提交 - AR數學動作遊戲完整專案\n\n- 新增手勢辨識數學遊戲核心功能\n- 實作三種難度模式（容易、一般、困難）\n- 新增完整的單元測試（覆蓋率 >70%）\n- 設定 GitHub Actions CI/CD 自動部署\n- 建立完整的專案文件\n\n功能特色：\n- 手勢觸摸按鈕互動\n- 答對/答錯音效回饋\n- 邊界警告提示\n- 答題統計追蹤\n- 響應式設計（支援手機、平板、電腦）\n\n技術架構：\n- 模組化程式碼設計\n- Jest 單元測試\n- ESLint 程式碼檢查\n- GitHub Actions 自動化部署\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
-      "Bash(git remote add:*)",
-      "Bash(git branch:*)",
-      "Bash(git push:*)",
-      "Bash(git commit -m \"$(cat <<''EOF''\nfeat: 整合 Firebase 使用者系統和雲端記錄功能\n\n新增功能：\n- 使用者名稱輸入介面\n- Firebase Realtime Database 整合\n- 雲端答題記錄儲存\n- 使用者統計資料追蹤\n- 結束遊戲按鈕和記錄保存\n\n技術變更：\n- 新增 src/firebase.js 模組\n- 實作 FirebaseManager 類別\n- 整合答題記錄到雲端\n- 自動更新使用者統計\n- 支援排行榜和歷史查詢\n\n資料結構：\n- users/{username}/answers - 答題記錄\n- users/{username}/stats - 使用者統計\n- gameRecords - 遊戲記錄\n\n文件更新：\n- 新增 FIREBASE.md 使用說明\n- 更新 README.md 功能說明\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
-      "Bash(git commit -m \"$(cat <<''EOF''\nfeat: 新增排行榜和遊玩紀錄查詢功能\n\n新增功能：\n- 🏆 排行榜顯示（按答對題數排序，顯示前 10 名）\n- 📜 使用者遊玩紀錄查詢\n- 排行榜前三名特殊樣式標示（金、銀、銅）\n- Modal 彈窗顯示查詢結果\n- 載入中狀態提示\n- 錯誤處理和友善提示訊息\n\nFirebase 功能增強：\n- 新增 getUserGameRecords() 方法查詢使用者歷史記錄\n- 修改 getLeaderboard() 依 totalCorrect 排序\n\nUI 增強：\n- 首頁新增兩個查詢按鈕\n- 響應式 Modal 視窗設計\n- 難度標籤色彩區分\n- 記錄項目完整資訊顯示（時間、難度、分數、正確率）\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
+      "Bash(git commit -m \"$(cat <<''EOF''\nfeat: 新增即時對戰和協作模式\n\n新增功能：\n- ⚔️ 即時對戰模式（兩人同時答題，比較分數）\n- 🤝 協作模式（兩人輪流答題，共同累積分數）\n- 🏠 房間創建和加入系統\n- 🔄 即時資料同步（Firebase Realtime Database）\n- 👥 對手狀態即時顯示\n- 🎯 輪次指示器（協作模式）\n- 🏆 對戰結果統計\n\n技術實作：\n- 新增 src/multiplayer.js 多人模式管理模組\n- Firebase 新增即時監聽功能（onValue, update, remove）\n- 房間資料結構設計（rooms/{roomId}）\n- 房間狀態管理（waiting, playing, finished）\n- 玩家資料同步和狀態追蹤\n\nUI 增強：\n- 首頁新增模式選擇按鈕（單人/對戰/協作）\n- 房間選擇 Modal（創建/加入房間）\n- 等待房間畫面（顯示房間代碼）\n- 遊戲中對手狀態面板\n- 協作模式輪次提示\n- 對戰結果顯示頁面\n\n遊戲機制：\n- 對戰模式：答對得 10 分，先答對可阻止對手得分\n- 協作模式：輪流答題，非自己回合無法操作\n- 房主負責題目生成和遊戲流程控制\n- 10 題後自動結束並顯示結果\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []
