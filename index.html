@@ -860,7 +860,10 @@
             </div>
             <div id="waiting-room" style="display: none;">
                 <h3>等待對手加入...</h3>
-                <p>房間代碼: <strong id="display-room-id"></strong></p>
+                <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin: 15px 0;">
+                    <span>房間代碼: <strong id="display-room-id"></strong></span>
+                    <button id="copy-room-id-btn" style="padding: 8px 16px; background: #ffd700; color: #333; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 14px;">📋 複製</button>
+                </div>
                 <p class="hint-text">請將此代碼分享給您的朋友</p>
                 <div id="players-list"></div>
                 <button id="cancel-room-btn">取消</button>
@@ -1851,8 +1854,20 @@
                     currentRoomData = roomData;
                     updatePlayersList(roomData);
 
-                    // 房主開始遊戲
-                    if (roomData.status === 'playing') {
+                    // 檢查遊戲是否應該開始
+                    if (multiplayerManager.isRoomFull(roomData) && roomData.status === 'waiting') {
+                        // 雙方都已加入，等待房主開始遊戲
+                        setTimeout(async () => {
+                            // 等待狀態更新為 playing
+                            if (currentRoomData && currentRoomData.status === 'playing') {
+                                roomModal.style.display = 'none';
+                                loading.style.display = 'block';
+                                startBtn.style.display = 'none';
+                                await initializeMultiplayerGame(currentRoomData);
+                            }
+                        }, 1500);
+                    } else if (roomData.status === 'playing') {
+                        // 狀態已經是 playing，直接進入遊戲
                         roomModal.style.display = 'none';
                         loading.style.display = 'block';
                         startBtn.style.display = 'none';
@@ -1870,6 +1885,49 @@
         document.getElementById('cancel-room-btn').addEventListener('click', async () => {
             await multiplayerManager.leaveRoom();
             roomModal.style.display = 'none';
+        });
+
+        // 複製房間代碼按鈕
+        document.getElementById('copy-room-id-btn').addEventListener('click', async () => {
+            const roomId = displayRoomId.textContent;
+            const copyBtn = document.getElementById('copy-room-id-btn');
+
+            try {
+                // 使用 Clipboard API 複製到剪貼簿
+                await navigator.clipboard.writeText(roomId);
+
+                // 顯示複製成功提示
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✅ 已複製';
+                copyBtn.style.background = '#4caf50';
+
+                // 2 秒後恢復原狀
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.style.background = '#ffd700';
+                }, 2000);
+            } catch (error) {
+                // 如果 Clipboard API 不支援，使用舊方法
+                console.error('複製失敗，使用備用方法:', error);
+
+                // 創建臨時 input 元素
+                const tempInput = document.createElement('input');
+                tempInput.value = roomId;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+
+                // 顯示複製成功提示
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = '✅ 已複製';
+                copyBtn.style.background = '#4caf50';
+
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.style.background = '#ffd700';
+                }, 2000);
+            }
         });
 
         function updatePlayersList(roomData) {
