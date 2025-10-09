@@ -1834,11 +1834,16 @@
                         startBtn.style.display = 'none';
                         initializeMultiplayerGame(roomData);
                     } else if (multiplayerManager.isRoomFull(roomData) && roomData.status === 'waiting') {
-                        // 房間已滿，如果是房主則自動開始遊戲
+                        // 房間已滿，如果是房主則先生成題目再開始遊戲
                         if (multiplayerManager.isHost) {
                             console.log('房間已滿，房主自動開始遊戲...');
                             setTimeout(async () => {
-                                await initializeMultiplayerGame(roomData);
+                                // 先生成題目
+                                const questionData = generateQuestion();
+                                console.log('生成第一題:', questionData);
+
+                                // 開始遊戲（會設定 status 為 playing）
+                                await multiplayerManager.startGame(questionData);
                             }, 1000);
                         }
                     }
@@ -1987,13 +1992,7 @@
                 document.getElementById('turn-indicator').style.display = 'block';
             }
 
-            // 如果是房主，生成第一題
-            if (multiplayerManager.isHost && !roomData.currentQuestion) {
-                const questionData = generateQuestion();
-                await multiplayerManager.startGame(questionData);
-            }
-
-            // 監聽房間變化
+            // 監聽房間變化（題目已由創建房間時生成）
             multiplayerManager.startListening(handleRoomUpdate);
         }
 
