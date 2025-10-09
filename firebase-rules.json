@@ -1,0 +1,189 @@
+{
+  "rules": {
+    ".read": "auth != null",
+    ".write": "auth != null",
+
+    "users": {
+      "$username": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('authUid').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['authUid', 'username'])",
+
+        "authUid": {
+          ".validate": "newData.val() === auth.uid"
+        },
+
+        "username": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20"
+        },
+
+        "stats": {
+          ".validate": "newData.hasChildren(['totalCorrect', 'totalWrong', 'totalQuestions', 'lastUpdated'])",
+          "totalCorrect": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "totalWrong": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "totalQuestions": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "accuracy": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "lastUpdated": {
+            ".validate": "newData.isNumber()"
+          }
+        },
+
+        "answers": {
+          "$answerId": {
+            ".validate": "newData.hasChildren(['question', 'userAnswer', 'isCorrect', 'timestamp', 'difficulty'])",
+            "question": {
+              ".validate": "newData.isString()"
+            },
+            "userAnswer": {
+              ".validate": "newData.isNumber()"
+            },
+            "isCorrect": {
+              ".validate": "newData.isBoolean()"
+            },
+            "timestamp": {
+              ".validate": "newData.isNumber() || newData.isString()"
+            },
+            "difficulty": {
+              ".validate": "newData.isString() && (newData.val() === 'easy' || newData.val() === 'normal' || newData.val() === 'hard')"
+            },
+            "attempts": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 3"
+            }
+          }
+        }
+      }
+    },
+
+    "gameRecords": {
+      ".indexOn": ["timestamp", "username", "authUid"],
+      "$recordId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('authUid').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['username', 'authUid', 'score', 'timestamp', 'difficulty', 'correctCount', 'wrongCount']) && newData.child('authUid').val() === auth.uid",
+
+        "username": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 20"
+        },
+        "authUid": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "score": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"
+        },
+        "timestamp": {
+          ".validate": "newData.isNumber()"
+        },
+        "difficulty": {
+          ".validate": "newData.isString() && (newData.val() === 'easy' || newData.val() === 'normal' || newData.val() === 'hard')"
+        },
+        "correctCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "wrongCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "accuracy": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "dateString": {
+          ".validate": "newData.isString()"
+        }
+      }
+    },
+
+    "rooms": {
+      "$roomId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (
+          !data.exists() ||
+          data.child('host').val() === auth.uid ||
+          data.child('players').child(auth.uid).exists()
+        )",
+        ".validate": "newData.hasChildren(['roomId', 'mode', 'difficulty', 'status', 'host'])",
+
+        "roomId": {
+          ".validate": "newData.isString()"
+        },
+        "mode": {
+          ".validate": "newData.isString() && (newData.val() === 'battle' || newData.val() === 'coop')"
+        },
+        "difficulty": {
+          ".validate": "newData.isString() && (newData.val() === 'easy' || newData.val() === 'normal' || newData.val() === 'hard')"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() === 'waiting' || newData.val() === 'playing' || newData.val() === 'finished')",
+          ".write": "auth != null && data.parent().child('host').val() === auth.uid"
+        },
+        "host": {
+          ".validate": "newData.isString()"
+        },
+
+        "players": {
+          "$playerUsername": {
+            ".write": "auth != null",
+            ".validate": "newData.hasChildren(['username', 'score', 'correctCount', 'wrongCount', 'ready', 'connected'])",
+            "username": {
+              ".validate": "newData.isString()"
+            },
+            "score": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "correctCount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "wrongCount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "ready": {
+              ".validate": "newData.isBoolean()"
+            },
+            "connected": {
+              ".validate": "newData.isBoolean()"
+            }
+          }
+        },
+
+        "currentQuestion": {
+          ".write": "auth != null && data.parent().child('host').val() === auth.uid",
+          ".validate": "newData.hasChildren(['question', 'options', 'answer'])",
+          "question": {
+            ".validate": "newData.isString()"
+          },
+          "options": {
+            ".validate": "newData.hasChildren()"
+          },
+          "answer": {
+            ".validate": "newData.isNumber()"
+          }
+        },
+
+        "questionNumber": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20"
+        },
+        "totalQuestions": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20"
+        },
+        "currentTurn": {
+          ".validate": "newData.isString()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "startedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "finishedAt": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    }
+  }
+}

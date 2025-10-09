@@ -1,8 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(git commit -m \"$(cat <<''EOF''\nfeat: 新增即時對戰和協作模式\n\n新增功能：\n- ⚔️ 即時對戰模式（兩人同時答題，比較分數）\n- 🤝 協作模式（兩人輪流答題，共同累積分數）\n- 🏠 房間創建和加入系統\n- 🔄 即時資料同步（Firebase Realtime Database）\n- 👥 對手狀態即時顯示\n- 🎯 輪次指示器（協作模式）\n- 🏆 對戰結果統計\n\n技術實作：\n- 新增 src/multiplayer.js 多人模式管理模組\n- Firebase 新增即時監聽功能（onValue, update, remove）\n- 房間資料結構設計（rooms/{roomId}）\n- 房間狀態管理（waiting, playing, finished）\n- 玩家資料同步和狀態追蹤\n\nUI 增強：\n- 首頁新增模式選擇按鈕（單人/對戰/協作）\n- 房間選擇 Modal（創建/加入房間）\n- 等待房間畫面（顯示房間代碼）\n- 遊戲中對手狀態面板\n- 協作模式輪次提示\n- 對戰結果顯示頁面\n\n遊戲機制：\n- 對戰模式：答對得 10 分，先答對可阻止對手得分\n- 協作模式：輪流答題，非自己回合無法操作\n- 房主負責題目生成和遊戲流程控制\n- 10 題後自動結束並顯示結果\n\n🤖 Generated with Claude Code\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
-      "Bash(git add:*)"
+      "Bash(git push:*)"
     ],
     "deny": [],
     "ask": []

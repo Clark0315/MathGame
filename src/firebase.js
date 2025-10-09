@@ -117,12 +117,17 @@ export class FirebaseManager {
       throw new Error('Firebase 未初始化');
     }
 
+    if (!this.isAuthenticated()) {
+      throw new Error('使用者未認證');
+    }
+
     try {
       const recordsRef = ref(this.database, 'gameRecords');
       const newRecordRef = push(recordsRef);
 
       const record = {
         username: username,
+        authUid: this.getCurrentUserUid(), // 新增 authUid
         difficulty: gameData.difficulty,
         score: gameData.score,
         correctCount: gameData.correctCount,
@@ -156,6 +161,10 @@ export class FirebaseManager {
       throw new Error('Firebase 未初始化');
     }
 
+    if (!this.isAuthenticated()) {
+      throw new Error('使用者未認證');
+    }
+
     try {
       const answersRef = ref(this.database, `users/${username}/answers`);
       const newAnswerRef = push(answersRef);
@@ -172,6 +181,15 @@ export class FirebaseManager {
       };
 
       await set(newAnswerRef, record);
+
+      // 確保 authUid 存在於 users 節點
+      const userAuthRef = ref(this.database, `users/${username}/authUid`);
+      await set(userAuthRef, this.getCurrentUserUid());
+
+      // 確保 username 存在於 users 節點
+      const usernameRef = ref(this.database, `users/${username}/username`);
+      await set(usernameRef, username);
+
       return newAnswerRef.key;
     } catch (error) {
       console.error('儲存答題記錄失敗:', error);
@@ -190,6 +208,10 @@ export class FirebaseManager {
       throw new Error('Firebase 未初始化');
     }
 
+    if (!this.isAuthenticated()) {
+      throw new Error('使用者未認證');
+    }
+
     try {
       const statsRef = ref(this.database, `users/${username}/stats`);
 
@@ -204,17 +226,28 @@ export class FirebaseManager {
       };
 
       // 更新統計
+      const totalQuestions = currentStats.totalQuestions + (stats.totalQuestions || 0);
+      const totalCorrect = currentStats.totalCorrect + (stats.correctCount || 0);
+
       const updatedStats = {
         totalGames: currentStats.totalGames + 1,
         totalScore: currentStats.totalScore + (stats.score || 0),
-        totalCorrect: currentStats.totalCorrect + (stats.correctCount || 0),
+        totalCorrect: totalCorrect,
         totalWrong: currentStats.totalWrong + (stats.wrongCount || 0),
-        totalQuestions: currentStats.totalQuestions + (stats.totalQuestions || 0),
-        lastPlayed: Date.now(),
-        lastPlayedString: new Date().toLocaleString('zh-TW')
+        totalQuestions: totalQuestions,
+        accuracy: totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0,
+        lastUpdated: Date.now()
       };
 
       await set(statsRef, updatedStats);
+
+      // 確保 authUid 和 username 存在
+      const userAuthRef = ref(this.database, `users/${username}/authUid`);
+      await set(userAuthRef, this.getCurrentUserUid());
+
+      const usernameRef = ref(this.database, `users/${username}/username`);
+      await set(usernameRef, username);
+
       console.log('使用者統計已更新:', username);
     } catch (error) {
       console.error('更新統計失敗:', error);
@@ -392,6 +425,10 @@ export class FirebaseManager {
       throw new Error('Firebase 未初始化');
     }
 
+    if (!this.isAuthenticated()) {
+      throw new Error('使用者未認證');
+    }
+
     try {
       const roomsRef = ref(this.database, 'rooms');
       const newRoomRef = push(roomsRef);
@@ -402,7 +439,7 @@ export class FirebaseManager {
         mode: mode, // 'battle' 或 'coop'
         difficulty: difficulty,
         status: 'waiting', // waiting, playing, finished
-        host: hostUsername,
+        host: this.getCurrentUserUid(), // 使用 authUid
         players: {
           [hostUsername]: {
             username: hostUsername,
