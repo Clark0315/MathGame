@@ -1099,24 +1099,14 @@
         });
 
         async function initializeGame() {
-            console.log('開始初始化遊戲...');
-            
-            // 嘗試啟動攝影機
-            const cameraSuccess = await startCamera();
-            
-            if (cameraSuccess) {
-                // 攝影機成功，嘗試啟動手部追蹤
-                try {
-                    await initializeHandTracking();
-                    cameraAvailable = true;
-                    console.log('手部追蹤模式啟動');
-                } catch (error) {
-                    console.warn('手部追蹤初始化失敗，使用點擊模式', error);
-                    showCameraWarning('手部追蹤載入失敗，使用點擊模式');
-                }
-            }
-            
-            // 無論如何都啟動遊戲
+            console.log('開始初始化單人遊戲...');
+
+            // 單人模式暫時也停用攝影機（避免 MediaPipe 錯誤）
+            // 直接使用點擊模式
+            cameraAvailable = false;
+            console.log('使用點擊模式');
+
+            // 啟動遊戲
             startScreen.style.display = 'none';
             videoContainer.style.display = 'block';
             generateQuestion();
@@ -1180,10 +1170,17 @@
 
             // 使用已經啟動的 video 元素進行手部偵測
             const sendToHands = async () => {
-                if (video.readyState === video.HAVE_ENOUGH_DATA) {
-                    await hands.send({ image: video });
+                if (hands && video.readyState === video.HAVE_ENOUGH_DATA) {
+                    try {
+                        await hands.send({ image: video });
+                    } catch (error) {
+                        console.error('手勢辨識錯誤:', error);
+                        return; // 停止循環
+                    }
                 }
-                requestAnimationFrame(sendToHands);
+                if (hands) { // 只有當 hands 存在時才繼續
+                    requestAnimationFrame(sendToHands);
+                }
             };
             sendToHands();
 
