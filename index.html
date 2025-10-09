@@ -122,26 +122,26 @@
         }
 
         .answer-option:nth-child(1) {
-            top: calc(clamp(10px, 3vh, 30px) + clamp(25px, 5vw, 70px));
-            left: calc(clamp(10px, 3vw, 30px) + clamp(25px, 5vw, 70px));
+            top: clamp(120px, 18vh, 180px);
+            left: clamp(60px, 10vw, 150px);
             background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%);
         }
 
         .answer-option:nth-child(2) {
-            top: calc(clamp(10px, 3vh, 30px) + clamp(25px, 5vw, 70px));
-            right: calc(clamp(10px, 3vw, 30px) + clamp(25px, 5vw, 70px));
+            top: clamp(120px, 18vh, 180px);
+            right: clamp(60px, 10vw, 150px);
             background: linear-gradient(135deg, rgba(240, 147, 251, 0.95) 0%, rgba(245, 87, 108, 0.95) 100%);
         }
 
         .answer-option:nth-child(3) {
-            bottom: calc(clamp(10px, 3vh, 30px) + clamp(25px, 5vw, 70px));
-            left: calc(clamp(10px, 3vw, 30px) + clamp(25px, 5vw, 70px));
+            bottom: clamp(60px, 10vh, 120px);
+            left: clamp(60px, 10vw, 150px);
             background: linear-gradient(135deg, rgba(79, 172, 254, 0.95) 0%, rgba(0, 242, 254, 0.95) 100%);
         }
 
         .answer-option:nth-child(4) {
-            bottom: calc(clamp(10px, 3vh, 30px) + clamp(25px, 5vw, 70px));
-            right: calc(clamp(10px, 3vw, 30px) + clamp(25px, 5vw, 70px));
+            bottom: clamp(60px, 10vh, 120px);
+            right: clamp(60px, 10vw, 150px);
             background: linear-gradient(135deg, rgba(67, 233, 123, 0.95) 0%, rgba(56, 249, 215, 0.95) 100%);
         }
 
@@ -151,6 +151,7 @@
             opacity: 0.7;
             animation: pulse 2s infinite;
             pointer-events: none;
+            display: none; /* 隱藏手勢圖案 */
         }
 
         .gesture-hint:nth-child(1) {
@@ -299,7 +300,8 @@
         #score {
             position: absolute;
             top: clamp(10px, 2vh, 20px);
-            left: clamp(10px, 2vw, 20px);
+            left: 50%;
+            transform: translateX(-50%);
             background: rgba(255, 255, 255, 0.9);
             padding: clamp(8px, 1.2vh, 12px) clamp(12px, 1.8vw, 20px);
             border-radius: clamp(8px, 1vw, 12px);
@@ -309,6 +311,9 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
             z-index: 50;
             line-height: 1.6;
+            display: flex;
+            gap: clamp(10px, 2vw, 20px);
+            align-items: center;
         }
 
         #score div {
@@ -317,8 +322,9 @@
 
         #opponent-status {
             position: absolute;
-            top: clamp(10px, 2vh, 20px);
-            right: clamp(10px, 2vw, 20px);
+            top: clamp(60px, 10vh, 90px);
+            left: 50%;
+            transform: translateX(-50%);
             background: rgba(255, 193, 7, 0.9);
             padding: clamp(8px, 1.2vh, 12px) clamp(12px, 1.8vw, 20px);
             border-radius: clamp(8px, 1vw, 12px);
@@ -1411,6 +1417,30 @@
 
             // 返回題目資料（多人模式需要）
             return currentQuestion;
+        }
+
+        function displayQuestion() {
+            if (!currentQuestion) return;
+
+            // 更新題目文字
+            questionBox.textContent = currentQuestion.question;
+
+            // 清空並重新生成答案選項
+            answerOptionsContainer.innerHTML = '';
+            currentQuestion.options.forEach((option, index) => {
+                const div = document.createElement('div');
+                div.className = 'answer-option';
+                div.textContent = option;
+
+                // 添加點擊事件
+                div.addEventListener('click', () => {
+                    if (!answered) {
+                        confirmSelection(index);
+                    }
+                });
+
+                answerOptionsContainer.appendChild(div);
+            });
         }
 
         async function checkAnswer(selectedAnswer) {
