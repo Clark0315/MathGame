@@ -1567,8 +1567,30 @@
 
         // 結束遊戲按鈕
         document.getElementById('end-game-btn').addEventListener('click', async () => {
+            // 如果沒有答題，直接結束不留記錄
             if (totalQuestions === 0) {
-                alert('您還沒有答題！');
+                const confirmed = confirm('您還沒有答題，確定要離開遊戲嗎？');
+                if (confirmed) {
+                    // 重置遊戲狀態
+                    gameStarted = false;
+                    gameEnded = true;
+
+                    // 停止攝影機
+                    if (hands) {
+                        hands.close();
+                        hands = null;
+                    }
+                    if (camera) {
+                        camera.stop();
+                        camera = null;
+                    }
+
+                    // 回到首頁
+                    homePage.style.display = 'flex';
+                    gamePage.style.display = 'none';
+                    videoElement.style.display = 'none';
+                    canvasElement.style.display = 'none';
+                }
                 return;
             }
 
@@ -1805,15 +1827,20 @@
                     currentRoomData = roomData;
                     updatePlayersList(roomData);
 
-                    // 檢查是否雙方都已加入
-                    if (multiplayerManager.isRoomFull(roomData) && roomData.status === 'waiting') {
-                        // 開始遊戲
-                        setTimeout(async () => {
-                            roomModal.style.display = 'none';
-                            loading.style.display = 'block';
-                            startBtn.style.display = 'none';
-                            await initializeMultiplayerGame(roomData);
-                        }, 1000);
+                    // 當房間狀態變為 playing 時，進入遊戲
+                    if (roomData.status === 'playing') {
+                        roomModal.style.display = 'none';
+                        loading.style.display = 'block';
+                        startBtn.style.display = 'none';
+                        initializeMultiplayerGame(roomData);
+                    } else if (multiplayerManager.isRoomFull(roomData) && roomData.status === 'waiting') {
+                        // 房間已滿，如果是房主則自動開始遊戲
+                        if (multiplayerManager.isHost) {
+                            console.log('房間已滿，房主自動開始遊戲...');
+                            setTimeout(async () => {
+                                await initializeMultiplayerGame(roomData);
+                            }, 1000);
+                        }
                     }
                 });
             } catch (error) {
@@ -1854,20 +1881,9 @@
                     currentRoomData = roomData;
                     updatePlayersList(roomData);
 
-                    // 檢查遊戲是否應該開始
-                    if (multiplayerManager.isRoomFull(roomData) && roomData.status === 'waiting') {
-                        // 雙方都已加入，等待房主開始遊戲
-                        setTimeout(async () => {
-                            // 等待狀態更新為 playing
-                            if (currentRoomData && currentRoomData.status === 'playing') {
-                                roomModal.style.display = 'none';
-                                loading.style.display = 'block';
-                                startBtn.style.display = 'none';
-                                await initializeMultiplayerGame(currentRoomData);
-                            }
-                        }, 1500);
-                    } else if (roomData.status === 'playing') {
-                        // 狀態已經是 playing，直接進入遊戲
+                    // 當房間狀態變為 playing 時，進入遊戲
+                    if (roomData.status === 'playing') {
+                        console.log('檢測到遊戲開始，進入遊戲畫面...');
                         roomModal.style.display = 'none';
                         loading.style.display = 'block';
                         startBtn.style.display = 'none';
